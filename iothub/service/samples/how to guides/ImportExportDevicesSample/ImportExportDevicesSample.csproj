@@ -12,12 +12,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Configuration)' == 'Release'">
-    <PackageReference Include="Microsoft.Azure.Devices" Version="1.38.1" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <ProjectReference Include="..\..\..\src\Microsoft.Azure.Devices.csproj" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Azure.Devices" Version="1.41.1" />
   </ItemGroup>
 
 </Project>
