@@ -81,7 +81,7 @@ namespace Microsoft.Azure.Devices.Client.Edge
             }
         }
 
-        private static bool ValidateCertificate(X509Certificate2 trustedCertificate, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
+        internal static bool ValidateCertificate(X509Certificate2 trustedCertificate, X509Certificate certificate, X509Chain chain, SslPolicyErrors sslPolicyErrors)
         {
             // Terminate on errors other than those caused by a chain failure
             SslPolicyErrors terminatingErrors = sslPolicyErrors & ~SslPolicyErrors.RemoteCertificateChainErrors;
@@ -109,9 +109,12 @@ namespace Microsoft.Azure.Devices.Client.Edge
             }
 #endif
 
-            // Pin the trusted root of the chain to the expected root certificate
+            // Pin the trusted root of the chain to the expected root certificate.
+            // X509Certificate.Equals only compares the issuer and serial number, which are public values that an attacker
+            // can copy into a forged certificate, so the full encoded certificates must be compared instead.
             X509Certificate2 actualRoot = chain.ChainElements[chain.ChainElements.Count - 1].Certificate;
-            if (!trustedCertificate.Equals(actualRoot))
+            if (actualRoot == null
+                || !trustedCertificate.RawData.SequenceEqual(actualRoot.RawData))
             {
                 Debug.WriteLine("The certificate chain was not signed by the trusted root certificate.");
                 return false;
