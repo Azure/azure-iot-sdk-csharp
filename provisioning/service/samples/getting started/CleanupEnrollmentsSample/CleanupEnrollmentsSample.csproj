@@ -12,4 +12,7 @@
     <PackageReference Include="Microsoft.Azure.Devices.Provisioning.Service" Version="1.19.0" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>

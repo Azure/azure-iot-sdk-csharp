@@ -47,4 +47,7 @@
   <ItemGroup>
     <Folder Include="Transport\Mqtt\" />
   </ItemGroup>
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>

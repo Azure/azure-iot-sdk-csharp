@@ -16,4 +16,7 @@
     <PackageReference Include="Microsoft.Azure.Devices" Version="1.41.1" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>
