@@ -130,4 +130,7 @@
       <Name>XamarinSample</Name>
     </ProjectReference>
   </ItemGroup>
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>

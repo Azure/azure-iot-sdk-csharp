@@ -11,12 +11,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="6.0.0" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Configuration)' == 'Release'">
-    <PackageReference Include="Microsoft.Azure.Devices" Version="1.38.1" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Azure.Devices" Version="1.41.1" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <ProjectReference Include="..\..\..\..\src\Microsoft.Azure.Devices.csproj" />
-  </ItemGroup>
-
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>

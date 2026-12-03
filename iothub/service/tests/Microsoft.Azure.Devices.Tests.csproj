@@ -36,4 +36,7 @@
   <ItemGroup>
     <Folder Include="TestResults\" />
   </ItemGroup>
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+  </PropertyGroup>
 </Project>
