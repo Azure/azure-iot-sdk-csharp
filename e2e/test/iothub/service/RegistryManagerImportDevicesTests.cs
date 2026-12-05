@@ -48,7 +48,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             string devicesFileName = $"{idPrefix}-devices-{StorageContainer.GetRandomSuffix(4)}.txt";
             string configsFileName = $"{idPrefix}-configs-{StorageContainer.GetRandomSuffix(4)}.txt";
 
-            using RegistryManager registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using RegistryManager registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {

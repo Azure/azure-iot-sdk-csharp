@@ -81,7 +81,7 @@ namespace Microsoft.Azure.Devices.E2ETests
             int devicesCount)
         {
             // Initialize service client for service-side operations
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             // Message payload and properties for C2D operation
             var messagesSent = new Dictionary<string, Tuple<Message, string>>();

@@ -49,7 +49,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         private async Task TestTimeout(TimeSpan? timeout)
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(DevicePrefix).ConfigureAwait(false);
-            using var sender = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var sender = TestConfiguration.IotHub.CreateServiceClient();
 
             var sw = new Stopwatch();
             sw.Start();
@@ -75,7 +75,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             // arrange
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(DevicePrefix).ConfigureAwait(false);
-            using var sender = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString, transportType);
+            using var sender = TestConfiguration.IotHub.CreateServiceClient(transportType);
             string messageId = Guid.NewGuid().ToString();
 
             // act and expect no exception
@@ -94,7 +94,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             // arrange
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(DevicePrefix).ConfigureAwait(false);
-            using var client = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString, transportType);
+            using var client = TestConfiguration.IotHub.CreateServiceClient(transportType);
 
             // act and expect no exception
             await client.OpenAsync().ConfigureAwait(false);
@@ -109,7 +109,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             // arrange
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(DevicePrefix).ConfigureAwait(false);
-            using var sender = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var sender = TestConfiguration.IotHub.CreateServiceClient();
             string messageId = Guid.NewGuid().ToString();
 
             // act
@@ -139,7 +139,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             {
                 SdkAssignsMessageId = Shared.SdkAssignsMessageId.Never,
             };
-            using var sender = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString, options);
+            using var sender = TestConfiguration.IotHub.CreateServiceClient(options: options);
             string messageId = Guid.NewGuid().ToString();
 
             // act
@@ -169,7 +169,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             {
                 SdkAssignsMessageId = Shared.SdkAssignsMessageId.WhenUnset,
             };
-            using var sender = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString, options);
+            using var sender = TestConfiguration.IotHub.CreateServiceClient(options: options);
             string messageId = Guid.NewGuid().ToString();
 
             // act

@@ -25,7 +25,6 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         private const string TemperatureControllerModelId = "dtmi:com:example:TemperatureController;1";
 
         private readonly string _devicePrefix = $"{nameof(DigitalTwinClientE2ETests)}_";
-        private static readonly string s_connectionString = TestConfiguration.IotHub.ConnectionString;
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
@@ -48,7 +47,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 await deviceClient.OpenAsync().ConfigureAwait(false);
 
                 // Perform operations on the digital twin.
-                using var digitalTwinClient = DigitalTwinClient.CreateFromConnectionString(s_connectionString);
+                using var digitalTwinClient = TestConfiguration.IotHub.CreateDigitalTwinClient();
 
                 // Retrieve the digital twin.
                 HttpOperationResponse<ThermostatTwin, DigitalTwinGetHeaders> response =
@@ -121,7 +120,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 await deviceClient.OpenAsync().ConfigureAwait(false);
 
                 // Perform operations on the digital twin.
-                using var digitalTwinClient = DigitalTwinClient.CreateFromConnectionString(s_connectionString);
+                using var digitalTwinClient = TestConfiguration.IotHub.CreateDigitalTwinClient();
 
                 // Retrieve the digital twin.
                 HttpOperationResponse<TemperatureControllerTwin, DigitalTwinGetHeaders> response =

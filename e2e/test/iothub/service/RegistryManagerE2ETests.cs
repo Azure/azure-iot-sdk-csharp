@@ -28,8 +28,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         public async Task RegistryManager_BadProxy_ThrowsException()
         {
             // arrange
-            using var registryManager = RegistryManager.CreateFromConnectionString(
-                TestConfiguration.IotHub.ConnectionString,
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager(
                 new HttpTransportSettings
                 {
                     Proxy = new WebProxy(TestConfiguration.IotHub.InvalidProxyServerAddress),
@@ -49,7 +48,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             string edgeId2 = _idPrefix + Guid.NewGuid();
             string deviceId = _idPrefix + Guid.NewGuid();
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -98,7 +97,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             string deviceId = _idPrefix + Guid.NewGuid();
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             var twin = new Twin
             {
                 Tags = new TwinCollection(@"{ companyId: 1234 }"),
@@ -145,7 +144,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 Scope = edge.Scope,
             };
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -191,7 +190,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             var device1 = new Device(_idPrefix + Guid.NewGuid());
             var device2 = new Device(_idPrefix + Guid.NewGuid());
             var edge = new Device(_idPrefix + Guid.NewGuid());
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -240,7 +239,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
             var device1 = new Device(_idPrefix + Guid.NewGuid());
             var device2 = new Device(_idPrefix + Guid.NewGuid());
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -292,7 +291,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
             var device1 = new Device(_idPrefix + Guid.NewGuid());
             var device2 = new Device(_idPrefix + Guid.NewGuid());
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -338,7 +337,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 Proxy = new WebProxy(TestConfiguration.IotHub.ProxyServerAddress)
             };
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString, transportSettings);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager(transportSettings);
             var device = new Device(deviceId);
             await registryManager.AddDeviceAsync(device).ConfigureAwait(false);
         }
@@ -351,7 +350,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
             bool configCreated = false;
             string configurationId = (_idPrefix + Guid.NewGuid()).ToLower(); // Configuration Id characters must be all lower-case.
-            using var client = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var client = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -418,7 +417,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             // arrange
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             string deviceId = TestConfiguration.IotHub.X509ChainDeviceName;
 
             Device device = await registryManager
@@ -452,7 +451,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             }
 
             Device device = null;
-            using var client = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var client = TestConfiguration.IotHub.CreateRegistryManager();
 
             try
             {
@@ -499,7 +498,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             string testDeviceId = $"IdentityLifecycleDevice{Guid.NewGuid()}";
             string testModuleId = $"IdentityLifecycleModule{Guid.NewGuid()}";
 
-            using var regClient = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var regClient = TestConfiguration.IotHub.CreateRegistryManager();
 
             // Create a device to house the module
             Device device = await regClient.AddDeviceAsync(new Device(testDeviceId)).ConfigureAwait(false);
@@ -545,7 +544,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         [Timeout(TestTimeoutMilliseconds)]
         public async Task ModulesClient_DeviceTwinLifecycle()
         {
-            using var client = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var client = TestConfiguration.IotHub.CreateRegistryManager();
             TestModule module = await TestModule.GetTestModuleAsync(_idPrefix, _idPrefix).ConfigureAwait(false);
 
             try

@@ -653,7 +653,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(s_devicePrefix, type).ConfigureAwait(false);
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             await deviceClient.OpenAsync().ConfigureAwait(false);
             await serviceClient.OpenAsync().ConfigureAwait(false);
@@ -697,7 +697,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(s_devicePrefix, type).ConfigureAwait(false);
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             await deviceClient.OpenAsync().ConfigureAwait(false);
             await serviceClient.OpenAsync().ConfigureAwait(false);
@@ -763,7 +763,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
             using var testDeviceCallbackHandler = new TestDeviceCallbackHandler(deviceClient, testDevice);
 
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             (Message msg, string payload, string p1Value) = ComposeC2dTestMessage();
             using (msg)
@@ -790,7 +790,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
             using var testDeviceCallbackHandler = new TestDeviceCallbackHandler(deviceClient, testDevice);
 
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             // For Mqtt - we will need to subscribe to the Mqtt receive telemetry topic
             // before the device can begin receiving c2d messages.
@@ -877,7 +877,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(s_devicePrefix, type).ConfigureAwait(false);
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             // Set the first C2D message handler.
             await deviceClient.SetReceiveMessageHandlerAsync(
@@ -939,7 +939,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             DeviceClient deviceClient = testDevice.CreateDeviceClient(transport);
             var testDeviceCallbackHandler = new TestDeviceCallbackHandler(deviceClient, testDevice);
 
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             (Message msg, string payload, string p1Value) = ComposeC2dTestMessage();
 

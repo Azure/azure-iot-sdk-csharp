@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 
 #if !NET451
 
+using Azure.Core;
 using Azure.Identity;
 using Azure;
 
@@ -26,20 +27,76 @@ namespace Microsoft.Azure.Devices.E2ETests
             public static string ConnectionString => GetValue("IOTHUB_CONNECTION_STRING");
             public static string X509ChainDeviceName => GetValue("IOTHUB_X509_CHAIN_DEVICE_NAME");
 
+            /// <summary>
+            /// The IoT hub host name, from IOTHUB_HOSTNAME or, when unset, from <see cref="ConnectionString"/>.
+            /// </summary>
+            public static string HostName
+            {
+                get
+                {
+                    string hostName = GetValue("IOTHUB_HOSTNAME", string.Empty);
+                    return string.IsNullOrEmpty(hostName)
+                        ? new ConnectionStringParser(ConnectionString).IotHubHostName
+                        : hostName;
+                }
+            }
+
             public static string GetIotHubHostName()
             {
-                var connectionString = new ConnectionStringParser(ConnectionString);
-                return connectionString.IotHubHostName;
+                return HostName;
             }
 
 #if !NET451
 
-            public static ClientSecretCredential GetClientSecretCredential()
+            private static readonly Lazy<TokenCredential> s_serviceCredential = new Lazy<TokenCredential>(CreateServiceCredential);
+
+            /// <summary>
+            /// The Microsoft Entra credential the tests use for IoT hub service APIs.
+            /// </summary>
+            /// <remarks>
+            /// In an Azure Pipelines AzureCLI@2 task, this is the task's service connection (workload identity federation),
+            /// which keeps issuing tokens for the whole job; SYSTEM_ACCESSTOKEN must be set.
+            /// Elsewhere, <see cref="DefaultAzureCredential"/> (for example, after "az login").
+            /// One instance is shared so its tokens are cached.
+            /// </remarks>
+            public static TokenCredential GetServiceCredential()
             {
-                return new ClientSecretCredential(
-                    GetValue("MSFT_TENANT_ID"),
-                    GetValue("E2E_TEST_AAD_APP_CLIENT_ID"),
-                    GetValue("E2E_TEST_AAD_APP_CLIENT_SECRET"));
+                return s_serviceCredential.Value;
+            }
+
+            public static RegistryManager CreateRegistryManager(HttpTransportSettings transportSettings = default)
+            {
+                return RegistryManager.Create(HostName, GetServiceCredential(), transportSettings);
+            }
+
+            public static ServiceClient CreateServiceClient(
+                TransportType transportType = TransportType.Amqp,
+                ServiceClientTransportSettings transportSettings = default,
+                ServiceClientOptions options = default)
+            {
+                return ServiceClient.Create(HostName, GetServiceCredential(), transportType, transportSettings, options);
+            }
+
+            public static JobClient CreateJobClient(HttpTransportSettings transportSettings = default)
+            {
+                return JobClient.Create(HostName, GetServiceCredential(), transportSettings);
+            }
+
+            public static DigitalTwinClient CreateDigitalTwinClient()
+            {
+                return DigitalTwinClient.Create(HostName, GetServiceCredential());
+            }
+
+            private static TokenCredential CreateServiceCredential()
+            {
+                string serviceConnectionId = GetValue("AZURESUBSCRIPTION_SERVICE_CONNECTION_ID", string.Empty);
+                return string.IsNullOrEmpty(serviceConnectionId)
+                    ? new DefaultAzureCredential()
+                    : new AzurePipelinesCredential(
+                        GetValue("AZURESUBSCRIPTION_TENANT_ID"),
+                        GetValue("AZURESUBSCRIPTION_CLIENT_ID"),
+                        serviceConnectionId,
+                        GetValue("SYSTEM_ACCESSTOKEN"));
             }
 
             public static string GetIotHubSharedAccessSignature(TimeSpan timeToLive)

@@ -292,6 +292,50 @@ $workspaceId = az deployment group show -g $ResourceGroup -n $DeploymentName --q
 $iotHubName = az deployment group show -g $ResourceGroup -n $DeploymentName --query 'properties.outputs.hubName.value' --output tsv
 
 ##################################################################################################################################
+# Grant the signed-in principal (the pipeline's service connection) IoT Hub Data Contributor, so the tests can use Microsoft Entra
+# for IoT hub service APIs. The principal's object id is read from its access token, so no Microsoft Graph permission is needed.
+##################################################################################################################################
+
+$iotHubDataContributorRoleId = "4fc6c259-987e-4a07-842e-c321cc9d413f"
+$iotHubResourceId = az iot hub show -g $ResourceGroup --name $iotHubName --query id --output tsv
+$iotHubHostName = az iot hub show -g $ResourceGroup --name $iotHubName --query properties.hostName --output tsv
+$signedInUserType = az account show --query user.type --output tsv
+$accessTokenPayload = (az account get-access-token --query accessToken --output tsv).Split('.')[1].Replace('-', '+').Replace('_', '/')
+$accessTokenPayload = $accessTokenPayload.PadRight($accessTokenPayload.Length + (4 - $accessTokenPayload.Length % 4) % 4, '=')
+$signedInPrincipalId = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($accessTokenPayload)) | ConvertFrom-Json).oid
+$signedInPrincipalType = if ($signedInUserType -eq 'user') { 'User' } else { 'ServicePrincipal' }
+
+Write-Host "`nGranting IoT Hub Data Contributor on IoT hub $iotHubName to the signed-in principal $signedInPrincipalId."
+az role assignment create `
+    --assignee-object-id $signedInPrincipalId `
+    --assignee-principal-type $signedInPrincipalType `
+    --role $iotHubDataContributorRoleId `
+    --scope $iotHubResourceId `
+    --output none
+if ($LastExitCode -ne 0)
+{
+    throw "Error granting IoT Hub Data Contributor on IoT hub $iotHubName."
+}
+
+# Role assignments take a few minutes to apply; wait until the IoT hub accepts Microsoft Entra service calls.
+$roleAssignmentDeadline = (Get-Date).AddMinutes(15)
+while ($true)
+{
+    az iot hub device-identity list --hub-name $iotHubName --auth-type login --top 1 --output none --only-show-errors 2>$null
+    if ($LastExitCode -eq 0)
+    {
+        Write-Host "IoT hub $iotHubName accepts Microsoft Entra service calls."
+        break
+    }
+    if ((Get-Date) -gt $roleAssignmentDeadline)
+    {
+        throw "IoT hub $iotHubName did not accept Microsoft Entra service calls within 15 minutes of the role assignment."
+    }
+    Write-Host "Waiting for the IoT Hub Data Contributor role assignment to apply."
+    Start-Sleep -Seconds 20
+}
+
+##################################################################################################################################
 # Uploading root CA certificate to IoT hub and verifying.
 ##################################################################################################################################
 
@@ -411,6 +455,7 @@ if ($Region.EndsWith('euap', 'CurrentCultureIgnoreCase'))
 
 # Environment variables for IoT Hub E2E tests
 Write-Host "##vso[task.setvariable variable=IOTHUB_CONNECTION_STRING;isOutput=true]$iotHubConnectionString"
+Write-Host "##vso[task.setvariable variable=IOTHUB_HOSTNAME;isOutput=true]$iotHubHostName"
 Write-Host "##vso[task.setvariable variable=IOTHUB_X509_DEVICE_PFX_CERTIFICATE;isOutput=true]$iothubX509DevicePfxBase64"
 Write-Host "##vso[task.setvariable variable=IOTHUB_X509_CHAIN_DEVICE_NAME;isOutput=true]$iotHubX509CertChainDeviceCommonName";
 Write-Host "##vso[task.setvariable variable=IOTHUB_X509_CHAIN_DEVICE_PFX_CERTIFICATE;isOutput=true]$iothubX509ChainDevicePfxBase64"

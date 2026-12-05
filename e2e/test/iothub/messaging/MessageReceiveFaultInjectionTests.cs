@@ -193,7 +193,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             string reason)
         {
             TestDeviceCallbackHandler testDeviceCallbackHandler = null;
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             async Task InitOperationAsync(DeviceClient deviceClient, TestDevice testDevice)
             {

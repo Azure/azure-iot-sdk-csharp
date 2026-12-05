@@ -27,7 +27,7 @@ namespace Microsoft.Azure.Devices.E2ETests
         private static readonly string s_devicePrefix = $"{nameof(DeviceClientX509AuthenticationE2ETests)}_";
         private static X509Certificate2 s_selfSignedCertificateWithPrivateKey = TestConfiguration.IotHub.GetCertificateWithPrivateKey();
         private static X509Certificate2 s_chainCertificateWithPrivateKey = TestConfiguration.IotHub.GetChainDeviceCertificateWithPrivateKey();
-        private readonly string _hostName = GetHostName(TestConfiguration.IotHub.ConnectionString);
+        private readonly string _hostName = TestConfiguration.IotHub.HostName;
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
