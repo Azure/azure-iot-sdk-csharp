@@ -338,7 +338,14 @@ if ($certExists)
     az iot dps certificate delete -g $ResourceGroup --dps-name $dpsName --name $dpsUploadCertificateName --etag $etag
 }
 Write-Host "`nUploading new certificate to DPS."
-az iot dps certificate create -g $ResourceGroup --path $rootCertPath --dps-name $dpsName --certificate-name $dpsUploadCertificateName --output none
+# The azure-iot CLI extension uploads DPS certificates correctly only from PEM files.
+$rootCertPemPath = "$TestCertificateOutputLocation/Root.pem"
+Set-Content -Path $rootCertPemPath -Value $rootCACert.ExportCertificatePem()
+az iot dps certificate create -g $ResourceGroup --path $rootCertPemPath --dps-name $dpsName --certificate-name $dpsUploadCertificateName --output none
+if ($LASTEXITCODE -ne 0)
+{
+    throw "Failed to upload certificate $dpsUploadCertificateName to DPS $dpsName."
+}
 
 $isVerified = az iot dps certificate show -g $ResourceGroup --dps-name $dpsName --certificate-name $dpsUploadCertificateName --query 'properties.isVerified' --output tsv
 if ($isVerified -eq 'false')
@@ -355,9 +362,14 @@ if ($isVerified -eq 'false')
         "-Signer"              = $rootCACert;
     }
     $verificationCert = New-SelfSignedCertificate @verificationCertArgs
-    Export-Certificate -cert $verificationCert -filePath $verificationCertPath -Type Cert | Out-Null
+    $dpsVerificationCertPemPath = "$TestCertificateOutputLocation/dpsVerification.pem"
+    Set-Content -Path $dpsVerificationCertPemPath -Value $verificationCert.ExportCertificatePem()
     $etag = az iot dps certificate show -g $ResourceGroup --dps-name $dpsName --certificate-name $dpsUploadCertificateName --query 'etag'
-    az iot dps certificate verify -g $ResourceGroup --dps-name $dpsName --certificate-name $dpsUploadCertificateName -e $etag --path $verificationCertPath --output none
+    az iot dps certificate verify -g $ResourceGroup --dps-name $dpsName --certificate-name $dpsUploadCertificateName -e $etag --path $dpsVerificationCertPemPath --output none
+    if ($LASTEXITCODE -ne 0)
+    {
+        throw "Failed to verify certificate $dpsUploadCertificateName on DPS $dpsName."
+    }
 }
 
 $groupEnrollmentId = "Save_Group1"
@@ -369,6 +381,10 @@ if ($groupEnrollmentExists)
 }
 Write-Host "`nAdding group enrollment $groupEnrollmentId."
 az iot dps enrollment-group create -g $ResourceGroup --dps-name $dpsName --enrollment-id $groupEnrollmentId --ca-name $dpsUploadCertificateName --output none
+if ($LASTEXITCODE -ne 0)
+{
+    throw "Failed to create group enrollment $groupEnrollmentId on DPS $dpsName."
+}
 
 ###################################################################################################################################
 # Configure environment variables with secret values.

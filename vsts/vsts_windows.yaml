@@ -83,6 +83,10 @@ jobs:
         displayName: 'Download test certificates'
         artifact: test-certificates
 
+      - powershell: Start-Process -FilePath "$(Build.SourcesDirectory)\security\tpm\samples\SecurityProviderTpmSimulator\TpmSimulator\Simulator.exe" -WorkingDirectory "$(Build.SourcesDirectory)\security\tpm\samples\SecurityProviderTpmSimulator\TpmSimulator"
+        displayName: "Start TPM Simulator"
+        condition: succeeded()
+
       - task: JavaToolInstaller@0
         condition: succeeded()
         inputs:
@@ -137,6 +141,7 @@ jobs:
         inputs:
           testRunner: VSTest
           testResultsFiles: "**/*.trx"
+          failTaskOnMissingResultsFile: true
           testRunTitle: "Windows Tests (Attempt $(System.JobAttempt))"
           platform: Windows
           configuration: "Debug UT + Release E2E"

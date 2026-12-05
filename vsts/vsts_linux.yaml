@@ -149,6 +149,7 @@ jobs:
           testRunner: VSTest
           testRunTitle: "Linux Tests (net10.0) (Attempt $(System.JobAttempt))"
           testResultsFiles: "**/*.trx"
+          failTaskOnMissingResultsFile: true
 
       - task: CopyFiles@2
         displayName: "Copy files to the artifacts folder"
