@@ -14,6 +14,8 @@
     <DefaultItemExcludes>Authentication/HsmAuthentication/**;$(DefaultItemExcludes)</DefaultItemExcludes>
     <!-- Suppress framework end of life warnings as we have to keep supporting these frameworks for our customers -->
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- The tests load certificates with X509Certificate2 constructors, which .NET 9+ marks obsolete and .NET Framework requires. -->
+    <NoWarn>$(NoWarn);SYSLIB0057</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
