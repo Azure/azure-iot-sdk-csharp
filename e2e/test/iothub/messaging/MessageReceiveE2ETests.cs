@@ -825,14 +825,8 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             await testDeviceCallbackHandler.WaitForReceiveMessageCallbackAsync(cts.Token).ConfigureAwait(false);
             receivedSecondMessage.Should().BeNull();
 
-            using var receiveLinkDiagnosticListener = new ReceiveLinkDiagnosticListener();
-            var unsubscribeStopwatch = Stopwatch.StartNew();
-            deviceClient.SetConnectionStatusChangesHandler((status, reason) =>
-                VerboseTestLogger.WriteLine($"Connection status {status} ({reason}) at {unsubscribeStopwatch.ElapsedMilliseconds} ms."));
-
             // Now unsubscribe from receiving c2d messages over the callback.
             await deviceClient.SetReceiveMessageHandlerAsync(null, deviceClient).ConfigureAwait(false);
-            VerboseTestLogger.WriteLine($"Unsubscribed after {unsubscribeStopwatch.ElapsedMilliseconds} ms.");
 
             // For Mqtt - since we have explicitly unsubscribed, we will need to resubscribe again
             // before the device can begin receiving c2d messages.
@@ -854,12 +848,6 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
                 await testDeviceCallbackHandler.WaitForReceiveMessageCallbackAsync(cts.Token).ConfigureAwait(false);
             };
             using Client.Message receivedThirdMessage = await deviceClient.ReceiveAsync(s_tenSeconds).ConfigureAwait(false);
-            VerboseTestLogger.WriteLine($"Third ReceiveAsync returned {(receivedThirdMessage == null ? "null" : receivedThirdMessage.MessageId)} at {unsubscribeStopwatch.ElapsedMilliseconds} ms.");
-            if (receivedThirdMessage == null)
-            {
-                receiveLinkDiagnosticListener.WriteEvents();
-            }
-            receivedThirdMessage.Should().NotBeNull();
             receivedThirdMessage.MessageId.Should().Be(thirdMessage.MessageId);
             receiveMessageOverCallback.Should().Throw<OperationCanceledException>();
             await deviceClient.CompleteAsync(receivedThirdMessage).ConfigureAwait(false);

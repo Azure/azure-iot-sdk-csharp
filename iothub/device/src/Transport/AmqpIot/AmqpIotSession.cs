@@ -76,6 +76,8 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
             IDeviceIdentity deviceIdentity,
             CancellationToken cancellationToken)
         {
+            // The C2D receiving link is closed and reopened when the message callback is removed. IoT hub rejects a
+            // new link that reuses the name of one just closed, so each receiving link gets a unique name.
             return await OpenReceivingAmqpLinkAsync(
                     deviceIdentity,
                     _amqpSession,
@@ -83,7 +85,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     (byte)ReceiverSettleMode.Second,
                     CommonConstants.DeviceBoundPathTemplate,
                     CommonConstants.ModuleBoundPathTemplate,
-                    AmqpIotConstants.TelemetryReceiveLinkSuffix,
+                    CommonResources.GetNewStringGuid(AmqpIotConstants.TelemetryReceiveLinkSuffix),
                     null,
                     cancellationToken)
                 .ConfigureAwait(false);

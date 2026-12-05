@@ -249,19 +249,32 @@ Write-Host @"
     2. Info to track: subscription ($SubscriptionId), resource group ($ResourceGroup), deployment name ($DeploymentName).
 "@
 
-az deployment group create `
-    --resource-group $ResourceGroup `
-    --name $deploymentName `
-    --output none `
-    --only-show-errors `
-    --template-file "$PSScriptRoot\test-resources.json" `
-    --parameters `
-    StorageAccountName=$storageAccountName `
-    HubUnitsCount=$iothubUnitsToBeCreated
-
-if ($LastExitCode -ne 0)
+# Deployments are idempotent; retry when a resource reports a transient conflict such as "Operation in progress".
+$maxDeploymentAttempts = 3
+for ($deploymentAttempt = 1; $deploymentAttempt -le $maxDeploymentAttempts; $deploymentAttempt++)
 {
-    throw "Error running resource group deployment."
+    az deployment group create `
+        --resource-group $ResourceGroup `
+        --name $deploymentName `
+        --output none `
+        --only-show-errors `
+        --template-file "$PSScriptRoot\test-resources.json" `
+        --parameters `
+        StorageAccountName=$storageAccountName `
+        HubUnitsCount=$iothubUnitsToBeCreated
+
+    if ($LastExitCode -eq 0)
+    {
+        break
+    }
+
+    if ($deploymentAttempt -eq $maxDeploymentAttempts)
+    {
+        throw "Error running resource group deployment."
+    }
+
+    Write-Host "`nResource group deployment attempt $deploymentAttempt failed; retrying in 60 seconds."
+    Start-Sleep -Seconds 60
 }
 
 Write-Host "`nYour infrastructure is ready in subscription ($SubscriptionId), resource group ($ResourceGroup)."
