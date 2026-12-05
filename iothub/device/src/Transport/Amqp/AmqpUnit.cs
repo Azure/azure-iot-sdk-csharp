@@ -286,7 +286,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     // If the operation throws an exception, the error handling code will determine if it is to be tried, and it will retry, if necessary.
                     // This call to SafeClose is necassry because the AMQP library does not call SafeClose immediately after a link closure was requested (as a part of its link lifecycle)
                     // but instead calls SafeClose eventually. Opening a link with the same name as one previously opened will give rise to ResourceLocked conflicts.
-                    // Another way to avoid ResourceLocked conflicts is to open links with unique names. The C2D receiving link uses unique names (see AmqpIotSession.OpenMessageReceiverLinkAsync).
+                    // Another way to avoid ResourceLocked conflicts is to open links with unique names. This approach was previously adopted but later modified in an attempt to reduce link name length.
                     _messageReceivingLink?.SafeClose();
 
                     _messageReceivingLink = await _amqpIotSession.OpenMessageReceiverLinkAsync(_deviceIdentity, cancellationToken).ConfigureAwait(false);
