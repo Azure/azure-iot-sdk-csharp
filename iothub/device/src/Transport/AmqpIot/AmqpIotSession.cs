@@ -55,7 +55,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
 
         #region Telemetry links
 
-        internal async Task<AmqpIotSendingLink> OpenTelemetrySenderLinkAsync(
+        internal virtual async Task<AmqpIotSendingLink> OpenTelemetrySenderLinkAsync(
             IDeviceIdentity deviceIdentity,
             CancellationToken cancellationToken)
         {
@@ -114,7 +114,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
 
         #region MethodLink
 
-        internal async Task<AmqpIotSendingLink> OpenMethodsSenderLinkAsync(
+        internal virtual async Task<AmqpIotSendingLink> OpenMethodsSenderLinkAsync(
             IDeviceIdentity deviceIdentity,
             string correlationIdSuffix,
             CancellationToken cancellationToken)
@@ -132,7 +132,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                 .ConfigureAwait(false);
         }
 
-        internal async Task<AmqpIotReceivingLink> OpenMethodsReceiverLinkAsync(
+        internal virtual async Task<AmqpIotReceivingLink> OpenMethodsReceiverLinkAsync(
             IDeviceIdentity deviceIdentity,
             string correlationIdSuffix,
             CancellationToken cancellationToken)
@@ -154,7 +154,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
 
         #region TwinLink
 
-        internal async Task<AmqpIotReceivingLink> OpenTwinReceiverLinkAsync(
+        internal virtual async Task<AmqpIotReceivingLink> OpenTwinReceiverLinkAsync(
             IDeviceIdentity deviceIdentity,
             string correlationIdSuffix,
             CancellationToken cancellationToken)
@@ -172,7 +172,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                 .ConfigureAwait(false);
         }
 
-        internal async Task<AmqpIotSendingLink> OpenTwinSenderLinkAsync(
+        internal virtual async Task<AmqpIotSendingLink> OpenTwinSenderLinkAsync(
             IDeviceIdentity deviceIdentity,
             string correlationIdSuffix,
             CancellationToken cancellationToken)
