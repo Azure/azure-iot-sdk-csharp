@@ -847,7 +847,17 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             {
                 await testDeviceCallbackHandler.WaitForReceiveMessageCallbackAsync(cts.Token).ConfigureAwait(false);
             };
-            using Client.Message receivedThirdMessage = await deviceClient.ReceiveAsync(s_tenSeconds).ConfigureAwait(false);
+            // ReceiveAsync returns null early if the service closes the reopened receiving link (seen over AMQP right after
+            // unsubscribing), so poll as an application would until the message arrives.
+            Client.Message receivedThirdMessage = null;
+            var receiveStopwatch = Stopwatch.StartNew();
+            while (receivedThirdMessage == null && receiveStopwatch.Elapsed < s_oneMinute)
+            {
+                receivedThirdMessage = await deviceClient.ReceiveAsync(s_tenSeconds).ConfigureAwait(false);
+            }
+
+            using Client.Message receivedThirdMessageToDispose = receivedThirdMessage;
+            receivedThirdMessage.Should().NotBeNull();
             receivedThirdMessage.MessageId.Should().Be(thirdMessage.MessageId);
             receiveMessageOverCallback.Should().Throw<OperationCanceledException>();
             await deviceClient.CompleteAsync(receivedThirdMessage).ConfigureAwait(false);
