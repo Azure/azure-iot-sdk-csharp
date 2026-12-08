@@ -82,11 +82,6 @@ namespace Microsoft.Azure.Devices.E2ETests
                 return JobClient.Create(HostName, GetServiceCredential(), transportSettings);
             }
 
-            public static DigitalTwinClient CreateDigitalTwinClient()
-            {
-                return DigitalTwinClient.Create(HostName, GetServiceCredential());
-            }
-
             private static TokenCredential CreateServiceCredential()
             {
                 string serviceConnectionId = GetValue("AZURESUBSCRIPTION_SERVICE_CONNECTION_ID", string.Empty);
