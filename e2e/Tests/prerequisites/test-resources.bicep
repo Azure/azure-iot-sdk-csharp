@@ -32,6 +32,8 @@ param ContainerName string = 'fileupload'
 
 var hubKeysId = resourceId('Microsoft.Devices/IotHubs/Iothubkeys', HubName, 'iothubowner')
 var dpsKeysId = resourceId('Microsoft.Devices/ProvisioningServices/keys', DpsName, 'provisioningserviceowner')
+var storageBlobDataContributorRoleId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var iotHubDataContributorRoleId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4fc6c259-987e-4a07-842e-c321cc9d413f')
 
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2021-02-01' = {
@@ -77,11 +79,30 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
   }
 }
 
+@description('The identity the IoT hub uses to reach the file upload storage account.')
+resource hubIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${HubName}-identity'
+  location: resourceGroup().location
+}
+
+resource hubIdentityStorageRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(storageAccount.id, hubIdentity.id, storageBlobDataContributorRoleId)
+  scope: storageAccount
+  properties: {
+    roleDefinitionId: storageBlobDataContributorRoleId
+    principalId: hubIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 resource iotHub 'Microsoft.Devices/IotHubs@2021-03-03-preview' = {
   name: HubName
   location: resourceGroup().location
   identity: {
-    type: 'SystemAssigned'
+    type: 'SystemAssigned, UserAssigned'
+    userAssignedIdentities: {
+      '${hubIdentity.id}': {}
+    }
   }
   properties: {
     eventHubEndpoints: {
@@ -106,10 +127,14 @@ resource iotHub 'Microsoft.Devices/IotHubs@2021-03-03-preview' = {
         maxDeliveryCount: 100
       }
     }
-    StorageEndpoints: {
+    storageEndpoints: {
       '$default': {
         sasTtlAsIso8601: 'PT1H'
-        connectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${listkeys(storageAccount.id, '2019-06-01').keys[0].value}'
+        authenticationType: 'identityBased'
+        identity: {
+          userAssignedIdentity: hubIdentity.id
+        }
+        connectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};EndpointSuffix=${environment().suffixes.storage}'
         containerName: ContainerName
       }
     }
@@ -122,6 +147,7 @@ resource iotHub 'Microsoft.Devices/IotHubs@2021-03-03-preview' = {
   }
   dependsOn: [
     container
+    hubIdentityStorageRole
   ]
 }
 
@@ -129,9 +155,31 @@ resource consumerGroups 'Microsoft.Devices/IotHubs/eventHubEndpoints/ConsumerGro
   name: '${iotHub.name}/events/${ConsumerGroupName}'
 }
 
-resource provisioningService 'Microsoft.Devices/provisioningServices@2017-11-15' = {
+@description('The identity DPS uses to register devices in the IoT hub.')
+resource dpsIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${DpsName}-identity'
+  location: resourceGroup().location
+}
+
+resource dpsIdentityHubRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(iotHub.id, dpsIdentity.id, iotHubDataContributorRoleId)
+  scope: iotHub
+  properties: {
+    roleDefinitionId: iotHubDataContributorRoleId
+    principalId: dpsIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource provisioningService 'Microsoft.Devices/provisioningServices@2026-08-31' = {
   name: DpsName
   location: resourceGroup().location
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${dpsIdentity.id}': {}
+    }
+  }
   sku: {
     name: 'S1'
     capacity: 1
@@ -140,10 +188,15 @@ resource provisioningService 'Microsoft.Devices/provisioningServices@2017-11-15'
     iotHubs: [
       {
         location: resourceGroup().location
-        connectionString: 'HostName=${iotHub.name}.azure-devices.net;SharedAccessKeyName=iothubowner;SharedAccessKey=${listkeys(hubKeysId, '2020-01-01').primaryKey}'
+        hostName: iotHub.properties.hostName
+        authenticationType: 'UserAssigned'
+        selectedUserAssignedIdentityResourceId: dpsIdentity.id
       }
     ]
   }
+  dependsOn: [
+    dpsIdentityHubRole
+  ]
 }
 
 output hubName string = HubName
