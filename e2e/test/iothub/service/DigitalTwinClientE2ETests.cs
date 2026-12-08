@@ -19,7 +19,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
     [TestClass]
     [TestCategory("E2E")]
     [TestCategory("IoTHub")]
-    public class DigitalTwinClientE2ETests : E2EMsTestBase
+    public partial class DigitalTwinClientE2ETests : E2EMsTestBase
     {
         private const string ThermostatModelId = "dtmi:com:example:Thermostat;1";
         private const string TemperatureControllerModelId = "dtmi:com:example:TemperatureController;1";
@@ -88,7 +88,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 DateTimeOffset since = DateTimeOffset.Now.Subtract(TimeSpan.FromMinutes(1));
                 string payload = JsonConvert.SerializeObject(since, JsonSerializerSettingsInitializer.GetJsonSerializerSettings());
                 HttpOperationResponse<DigitalTwinCommandResponse, DigitalTwinInvokeCommandHeaders> commandResponse =
-                    await digitalTwinClient.InvokeCommandAsync(deviceId, commandName, payload).ConfigureAwait(false);
+                    await WithInvokeCommandDiagnosticsAsync(() => digitalTwinClient.InvokeCommandAsync(deviceId, commandName, payload), deviceId, commandName, payload).ConfigureAwait(false);
                 commandResponse.Body.Status.Should().Be(expectedCommandStatus);
                 commandResponse.Body.Payload.Should().Be(JsonConvert.SerializeObject(commandName, JsonSerializerSettingsInitializer.GetJsonSerializerSettings()));
             }
@@ -169,7 +169,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
                 int delay = 1;
                 string rootCommandPayload = JsonConvert.SerializeObject(delay, JsonSerializerSettingsInitializer.GetJsonSerializerSettings());
                 HttpOperationResponse<DigitalTwinCommandResponse, DigitalTwinInvokeCommandHeaders> rootCommandResponse =
-                    await digitalTwinClient.InvokeCommandAsync(deviceId, rootCommandName, rootCommandPayload).ConfigureAwait(false);
+                    await WithInvokeCommandDiagnosticsAsync(() => digitalTwinClient.InvokeCommandAsync(deviceId, rootCommandName, rootCommandPayload), deviceId, rootCommandName, rootCommandPayload).ConfigureAwait(false);
                 rootCommandResponse.Body.Status.Should().Be(expectedCommandStatus);
                 rootCommandResponse.Body.Payload.Should().Be(JsonConvert.SerializeObject(rootCommandName, JsonSerializerSettingsInitializer.GetJsonSerializerSettings()));
 
