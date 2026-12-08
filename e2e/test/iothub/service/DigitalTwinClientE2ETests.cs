@@ -25,6 +25,9 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         private const string TemperatureControllerModelId = "dtmi:com:example:TemperatureController;1";
 
         private readonly string _devicePrefix = $"{nameof(DigitalTwinClientE2ETests)}_";
+
+        // IoT hub rejects Microsoft Entra tokens on the digital twin command API (401002 IotHubUnauthorizedAccess), while
+        // digital twin get/update and direct methods accept them, so these tests use the hub connection string.
         private static readonly string s_connectionString = TestConfiguration.IotHub.ConnectionString;
 
         [TestMethod]

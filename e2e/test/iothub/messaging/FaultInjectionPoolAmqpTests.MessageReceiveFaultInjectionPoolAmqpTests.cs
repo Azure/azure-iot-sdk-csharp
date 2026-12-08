@@ -168,7 +168,7 @@ namespace Microsoft.Azure.Devices.E2ETests
             string reason)
         {
             // Initialize the service client
-            using var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient();
 
             async Task InitOperationAsync(DeviceClient deviceClient, TestDevice testDevice, TestDeviceCallbackHandler testDeviceCallbackHandler)
             {

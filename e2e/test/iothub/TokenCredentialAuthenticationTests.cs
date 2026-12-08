@@ -37,13 +37,12 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
-        [Ignore("Test infrastructure not currently available")]
         public async Task RegistryManager_Http_TokenCredentialAuth_Success()
         {
             // arrange
             using var registryManager = RegistryManager.Create(
                 TestConfiguration.IotHub.GetIotHubHostName(),
-                TestConfiguration.IotHub.GetClientSecretCredential());
+                TestConfiguration.IotHub.GetServiceCredential());
 
             var device = new Device(Guid.NewGuid().ToString());
 
@@ -59,13 +58,12 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
-        [Ignore("Test infrastructure not currently available")]
         public async Task JobClient_Http_TokenCredentialAuth_Success()
         {
             // arrange
             using var jobClient = JobClient.Create(
                 TestConfiguration.IotHub.GetIotHubHostName(),
-                TestConfiguration.IotHub.GetClientSecretCredential());
+                TestConfiguration.IotHub.GetServiceCredential());
 
             string jobId = "JOBSAMPLE" + Guid.NewGuid().ToString();
             string jobDeviceId = "JobsSample_Device";
@@ -92,7 +90,6 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
-        [Ignore("Test infrastructure not currently available")]
         public async Task DigitalTwinClient_Http_TokenCredentialAuth_Success()
         {
             // arrange
@@ -111,7 +108,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
             using var digitalTwinClient = DigitalTwinClient.Create(
                 TestConfiguration.IotHub.GetIotHubHostName(),
-                TestConfiguration.IotHub.GetClientSecretCredential());
+                TestConfiguration.IotHub.GetServiceCredential());
 
             // act
             HttpOperationResponse<ThermostatTwin, DigitalTwinGetHeaders> response = await digitalTwinClient
@@ -128,14 +125,13 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
 
         [TestMethod]
         [Timeout(TestTimeoutMilliseconds)]
-        [Ignore("Test infrastructure not currently available")]
         public async Task Service_Amqp_TokenCredentialAuth_Success()
         {
             // arrange
             string ghostDevice = $"{nameof(Service_Amqp_TokenCredentialAuth_Success)}_{Guid.NewGuid()}";
             using var serviceClient = ServiceClient.Create(
                 TestConfiguration.IotHub.GetIotHubHostName(),
-                TestConfiguration.IotHub.GetClientSecretCredential(),
+                TestConfiguration.IotHub.GetServiceCredential(),
                 TransportType.Amqp);
             await serviceClient.OpenAsync().ConfigureAwait(false);
             using var message = new Message(Encoding.ASCII.GetBytes("Hello, Cloud!"));

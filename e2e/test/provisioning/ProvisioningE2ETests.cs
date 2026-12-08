@@ -633,7 +633,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Provisioning
             string proxyServerAddress = null)
         {
             //Default reprovisioning settings: Hashed allocation, no reprovision policy, hub names, or custom allocation policy
-            var iothubs = new List<string>() { IotHubConnectionStringBuilder.Create(TestConfiguration.IotHub.ConnectionString).HostName };
+            var iothubs = new List<string>() { TestConfiguration.IotHub.HostName };
             await ProvisioningDeviceClientValidRegistrationIdRegisterOkAsync(
                     transportType,
                     attestationType,

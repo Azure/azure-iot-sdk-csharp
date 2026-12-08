@@ -33,7 +33,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(s_devicePrefix, type).ConfigureAwait(false);
             using (DeviceClient deviceClient = testDevice.CreateDeviceClient(transport))
-            using (var serviceClient = ServiceClient.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString))
+            using (var serviceClient = TestConfiguration.IotHub.CreateServiceClient())
             {
                 await deviceClient.OpenAsync().ConfigureAwait(false);
 

@@ -22,7 +22,6 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         private readonly string DevicePrefix = $"{nameof(IoTHubServiceProxyE2ETests)}_";
         private const string JobDeviceId = "JobsSample_Device";
         private const string JobTestTagName = "JobsSample_Tag";
-        private static string s_connectionString = TestConfiguration.IotHub.ConnectionString;
         private static string s_proxyServerAddress = TestConfiguration.IotHub.ProxyServerAddress;
         private const int MaxIterationWait = 180;
         private static readonly TimeSpan _waitDuration = TimeSpan.FromSeconds(2);
@@ -65,7 +64,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(DevicePrefix).ConfigureAwait(false);
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString);
-            using var serviceClient = ServiceClient.CreateFromConnectionString(s_connectionString, TransportType.Amqp, transportSettings);
+            using var serviceClient = TestConfiguration.IotHub.CreateServiceClient(TransportType.Amqp, transportSettings);
             (Message testMessage, string messageId, string payload, string p1Value) = ComposeD2CTestMessage();
 
             using (testMessage)
@@ -81,7 +80,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
         {
             string deviceName = DevicePrefix + Guid.NewGuid();
 
-            using var registryManager = RegistryManager.CreateFromConnectionString(s_connectionString, httpTransportSettings);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager(httpTransportSettings);
             await registryManager.AddDeviceAsync(new Device(deviceName)).ConfigureAwait(false);
             await registryManager.RemoveDeviceAsync(deviceName).ConfigureAwait(false);
         }
@@ -94,7 +93,7 @@ namespace Microsoft.Azure.Devices.E2ETests.IotHub.Service
             };
             twin.Tags[JobTestTagName] = JobDeviceId;
 
-            using var jobClient = JobClient.CreateFromConnectionString(s_connectionString, httpTransportSettings);
+            using var jobClient = TestConfiguration.IotHub.CreateJobClient(httpTransportSettings);
             int tryCount = 0;
             while (true)
             {

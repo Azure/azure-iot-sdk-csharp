@@ -208,7 +208,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             }
             finally
             {
-                using RegistryManager rm = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+                using RegistryManager rm = TestConfiguration.IotHub.CreateRegistryManager();
                 await rm.RemoveDeviceAsync(testModule.DeviceId).ConfigureAwait(false);
             }
         }

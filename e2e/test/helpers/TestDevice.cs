@@ -73,7 +73,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Helpers
             string deviceName = "E2E_" + prefix + Guid.NewGuid();
 
             // Delete existing devices named this way and create a new one.
-            using var rm = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var rm = TestConfiguration.IotHub.CreateRegistryManager();
 
             Client.IAuthenticationMethod auth = null;
 
@@ -141,7 +141,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Helpers
         {
             get
             {
-                string iotHubHostName = GetHostName(TestConfiguration.IotHub.ConnectionString);
+                string iotHubHostName = TestConfiguration.IotHub.HostName;
                 return $"HostName={iotHubHostName};DeviceId={Device.Id};SharedAccessKey={Device.Authentication.SymmetricKey.PrimaryKey}";
             }
         }
@@ -149,7 +149,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Helpers
         /// <summary>
         /// Used in conjunction with DeviceClient.Create()
         /// </summary>
-        public static string IotHubHostName { get; } = GetHostName(TestConfiguration.IotHub.ConnectionString);
+        public static string IotHubHostName { get; } = TestConfiguration.IotHub.HostName;
 
         /// <summary>
         /// Device Id
@@ -209,7 +209,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Helpers
 
         public async Task RemoveDeviceAsync()
         {
-            using var rm = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var rm = TestConfiguration.IotHub.CreateRegistryManager();
 
             await RetryOperationHelper
                 .RetryOperationsAsync(

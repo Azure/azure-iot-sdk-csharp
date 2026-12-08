@@ -21,7 +21,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
     {
         private readonly string _devicePrefix = $"{nameof(TwinE2ETests)}_";
 
-        private static readonly RegistryManager _registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+        private static readonly RegistryManager _registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
         private static readonly List<object> s_listOfPropertyValues = new()
         {
@@ -584,7 +584,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
 
         public static async Task RegistryManagerUpdateDesiredPropertyAsync(string deviceId, string propName, object propValue)
         {
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
 
             var twinPatch = new Twin();
             twinPatch.Properties.Desired[propName] = propValue;
@@ -663,7 +663,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
             string propValue = Guid.NewGuid().ToString();
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix).ConfigureAwait(false);
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString, transport);
 
             var twinPatch = new Twin();
@@ -682,7 +682,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
             string jsonString = JsonConvert.SerializeObject(s_dateTimeProperty, JsonSerializerSettingsInitializer.GetJsonSerializerSettings());
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix).ConfigureAwait(false);
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString, transport);
 
             var twinPatch = new Twin();
@@ -703,7 +703,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
             string propValue = Guid.NewGuid().ToString();
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix).ConfigureAwait(false);
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString, transport);
 
             var patch = new TwinCollection();
@@ -724,7 +724,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
             string propEmptyValue = "{}";
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix).ConfigureAwait(false);
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString, transport);
 
             await deviceClient
@@ -775,7 +775,7 @@ namespace Microsoft.Azure.Devices.E2ETests.Twins
             string propName2 = Guid.NewGuid().ToString();
 
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix).ConfigureAwait(false);
-            using var registryManager = RegistryManager.CreateFromConnectionString(TestConfiguration.IotHub.ConnectionString);
+            using var registryManager = TestConfiguration.IotHub.CreateRegistryManager();
             using var deviceClient = DeviceClient.CreateFromConnectionString(testDevice.ConnectionString, transport);
 
             bool exceptionThrown = false;

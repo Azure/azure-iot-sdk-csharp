@@ -42,6 +42,7 @@ jobs:
     condition: succeeded()
     variables:
       IOTHUB_CONNECTION_STRING: $[ dependencies.DeployCloudTestResources.outputs['deployCloudTestResources.IOTHUB_CONNECTION_STRING'] ]
+      IOTHUB_HOSTNAME: $[ dependencies.DeployCloudTestResources.outputs['deployCloudTestResources.IOTHUB_HOSTNAME'] ]
       IOTHUB_DEVICE_CONN_STRING: $[ dependencies.DeployCloudTestResources.outputs['deployCloudTestResources.IOTHUB_DEVICE_CONN_STRING'] ]
       IOTHUB_X509_DEVICE_PFX_CERTIFICATE: $[ dependencies.DeployCloudTestResources.outputs['deployCloudTestResources.IOTHUB_X509_DEVICE_PFX_CERTIFICATE'] ]
       IOTHUB_X509_CHAIN_DEVICE_NAME: $[ dependencies.DeployCloudTestResources.outputs['deployCloudTestResources.IOTHUB_X509_CHAIN_DEVICE_NAME'] ]
@@ -96,12 +97,15 @@ jobs:
 
       # Windows agents cannot run the test proxy docker image (it uses a linux-only image), so just run the test proxy
       # without docker 
-      - task: PowerShell@2
+      # AzureCLI@2 gives the tests the service connection's Entra identity for IoT hub service APIs.
+      - task: AzureCLI@2
         displayName: 'Run test proxy and tests'
         condition: succeeded()
         inputs:
-          targetType: inline
-          script: |
+          azureSubscription: 'iot hub sdk service connection'
+          scriptType: ps
+          scriptLocation: inlineScript
+          inlineScript: |
             mvn -f $(Build.SourcesDirectory)/testProxy/pom.xml clean install -q
             Start-Job -ScriptBlock { java -jar $(Build.SourcesDirectory)\testProxy\target\test-proxy-1.0-with-deps.jar }
             Start-Sleep -Seconds 5
@@ -116,6 +120,9 @@ jobs:
         env:
           # Environment variables for IoT Hub E2E tests
           IOTHUB_CONNECTION_STRING: $(IOTHUB_CONNECTION_STRING)
+          IOTHUB_HOSTNAME: $(IOTHUB_HOSTNAME)
+          # Lets the tests' AzurePipelinesCredential get Entra tokens for the service connection.
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
           IOTHUB_X509_DEVICE_PFX_CERTIFICATE: $(IOTHUB_X509_DEVICE_PFX_CERTIFICATE)
 
           IOTHUB_X509_CHAIN_DEVICE_NAME: $(IOTHUB_X509_CHAIN_DEVICE_NAME)
