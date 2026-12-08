@@ -689,13 +689,13 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     .OpenMethodsReceiverLinkAsync(_deviceIdentity, correlationIdSuffix, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_methodReceiverLinkDisconnected == null)
+                // Create a new handler for each link so that it closes the session that owns this link rather than
+                // a session captured when an earlier link was opened. The handler is stored so it can be removed when
+                // the link is deliberately closed.
+                _methodReceiverLinkDisconnected = (obj, arg) =>
                 {
-                    _methodReceiverLinkDisconnected = (obj, arg) =>
-                    {
-                        amqpIotSession.SafeClose();
-                    };
-                }
+                    amqpIotSession.SafeClose();
+                };
 
                 _methodReceivingLink.Closed += _methodReceiverLinkDisconnected;
 
@@ -838,13 +838,13 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     .OpenMethodsSenderLinkAsync(_deviceIdentity, correlationIdSuffix, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_methodSenderLinkDisconnected == null)
+                // Create a new handler for each link so that it closes the session that owns this link rather than
+                // a session captured when an earlier link was opened. The handler is stored so it can be removed when
+                // the link is deliberately closed.
+                _methodSenderLinkDisconnected = (obj, arg) =>
                 {
-                    _methodSenderLinkDisconnected = (obj, arg) =>
-                    {
-                        amqpIotSession.SafeClose();
-                    };
-                }
+                    amqpIotSession.SafeClose();
+                };
 
                 _methodSendingLink.Closed += _methodSenderLinkDisconnected;
 
@@ -949,13 +949,13 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     .OpenTwinReceiverLinkAsync(_deviceIdentity, correlationIdSuffix, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_twinReceiverLinkDisconnected == null)
+                // Create a new handler for each link so that it closes the session that owns this link rather than
+                // a session captured when an earlier link was opened. The handler is stored so it can be removed when
+                // the link is deliberately closed.
+                _twinReceiverLinkDisconnected = (obj, arg) =>
                 {
-                    _twinReceiverLinkDisconnected = (obj, arg) =>
-                    {
-                        amqpIotSession.SafeClose();
-                    };
-                }
+                    amqpIotSession.SafeClose();
+                };
 
                 _twinReceivingLink.Closed += _twinReceiverLinkDisconnected;
 
@@ -984,13 +984,13 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                     .OpenTwinSenderLinkAsync(_deviceIdentity, correlationIdSuffix, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_twinSenderLinkDisconnected == null)
+                // Create a new handler for each link so that it closes the session that owns this link rather than
+                // a session captured when an earlier link was opened. The handler is stored so it can be removed when
+                // the link is deliberately closed.
+                _twinSenderLinkDisconnected = (obj, arg) =>
                 {
-                    _twinSenderLinkDisconnected = (obj, arg) =>
-                    {
-                        amqpIotSession.SafeClose();
-                    };
-                }
+                    amqpIotSession.SafeClose();
+                };
 
                 _twinSendingLink.Closed += _twinSenderLinkDisconnected;
 

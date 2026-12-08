@@ -40,7 +40,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.AmqpIot
                 Logging.Exit(this, nameof(SendingAmqpLinkClosed));
         }
 
-        internal Task CloseAsync(CancellationToken cancellationToken)
+        internal virtual Task CloseAsync(CancellationToken cancellationToken)
         {
             if (Logging.IsEnabled)
                 Logging.Enter(this, nameof(CloseAsync));
