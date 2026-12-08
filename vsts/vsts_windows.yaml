@@ -23,9 +23,10 @@ resources:
     clean: true
 
 variables:
-  # Restore NuGet packages from the Central Feed Services mirror of nuget.org instead of the
-  # public source in nuget.config, which stays as is because external contributors build this repo.
-  RestoreSources: https://packagefeedproxy.microsoft.io/nuget/v3/index.json
+  # Azure Artifacts feed (nuget.org upstream) that the pipelines restore NuGet packages from, so that builds only
+  # consume dependencies from approved sources. Applied by templates/UseAzureArtifactsNuGetFeed.yaml; the
+  # checked-in nuget.config stays on nuget.org because external contributors build this repo.
+  AZURE_ARTIFACTS_FEED: https://pkgs.dev.azure.com/azure-iot-sdks/azure-iot-sdks/_packaging/AzureIotSdksRelease/nuget/v3/index.json
 
 jobs:
   - job: DeployCloudTestResources
@@ -79,6 +80,8 @@ jobs:
           version: 10.x
           performMultiLevelLookup: true
           installationPath: $(Agent.ToolsDirectory)/dotnet
+
+      - template: templates/UseAzureArtifactsNuGetFeed.yaml
 
       - download: current
         displayName: 'Download test certificates'

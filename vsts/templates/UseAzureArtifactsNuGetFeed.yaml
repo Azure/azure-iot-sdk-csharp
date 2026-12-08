@@ -1,0 +1,24 @@
+# Makes NuGet restore in the current job use only the Azure Artifacts feed in the AZURE_ARTIFACTS_FEED pipeline
+# variable (the documented Central Feed Services variable for Azure DevOps pipelines that build public GitHub repos),
+# so that pipeline builds only consume dependencies from approved sources.
+# The checked-in nuget.config keeps nuget.org for external contributors; it is replaced only in the pipeline workspace.
+# Add these steps after checkout and before the first restore, build, pack or test in a job.
+steps:
+- pwsh: |
+    $feed = $env:AZURE_ARTIFACTS_FEED
+    if ([string]::IsNullOrWhiteSpace($feed)) { throw 'The AZURE_ARTIFACTS_FEED pipeline variable is not set.' }
+    $nugetConfig = Join-Path '$(Build.SourcesDirectory)' 'nuget.config'
+    @"
+    <?xml version="1.0" encoding="utf-8"?>
+    <configuration>
+      <packageSources>
+        <clear />
+        <add key="AzureArtifacts" value="$feed" />
+      </packageSources>
+    </configuration>
+    "@ | Set-Content -Encoding utf8 -LiteralPath $nugetConfig
+    Write-Host "Restoring NuGet packages only from $feed"
+  displayName: Use the Azure Artifacts NuGet feed
+
+- task: NuGetAuthenticate@1
+  displayName: Authenticate to the Azure Artifacts NuGet feed
