@@ -150,6 +150,11 @@ namespace Microsoft.Azure.Devices.Client
         public double KeepAliveIntervalRatio
         {
             get => _keepAliveIntervalRatio;
+            
+            // Note that this keep ration cannot be set above the keep alive ratio of 7/8 as defined by the underlying AMQP library. The reason for this
+            // is that the AMQP library hardcodes this value and will send a keep alive ping at that mark even if we set a higher value here. This is a limitation
+            // of how this behavior was implemented by calling the "ping" method on the AMQP library directly and should go away if/when the underlying AMQP library
+            // allows for direct control over this value
             set => _keepAliveIntervalRatio = value > 0 && value <= DefaultKeepAliveIntervalRatio
                 ? value
                 : throw new ArgumentOutOfRangeException(nameof(value));
