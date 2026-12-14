@@ -56,6 +56,24 @@ namespace Microsoft.Azure.Devices.Client.Tests.Amqp
             }
         }
 
+        [TestMethod]
+        public void AmqpUnitManager_SeparatesPoolsByKeepAliveIntervalRatio()
+        {
+            var manager = new AmqpUnitManager();
+            IDeviceIdentity first = CreatePooledSasGroupedDeviceIdentity("HubOwner", 1);
+            IDeviceIdentity second = CreatePooledSasGroupedDeviceIdentity("HubOwner", 1);
+            second.AmqpTransportSettings.KeepAliveIntervalRatio = 0.5;
+            IDeviceIdentity third = CreatePooledSasGroupedDeviceIdentity("HubOwner", 1);
+            third.AmqpTransportSettings.KeepAliveIntervalRatio = 0.5;
+
+            IAmqpUnitManager defaultPool = manager.ResolveConnectionPool(first);
+            IAmqpUnitManager customPool = manager.ResolveConnectionPool(second);
+
+            Assert.AreNotSame(defaultPool, customPool);
+            Assert.AreSame(customPool, manager.ResolveConnectionPool(third));
+            Assert.AreSame(defaultPool, manager.ResolveConnectionPool(first));
+        }
+
         private IDeviceIdentity CreatePooledSasGroupedDeviceIdentity(string sharedAccessKeyName, uint poolSize)
         {
             Mock<IDeviceIdentity> deviceIdentity = new Mock<IDeviceIdentity>();

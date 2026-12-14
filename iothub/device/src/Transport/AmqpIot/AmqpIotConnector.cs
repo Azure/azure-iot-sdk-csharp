@@ -5,6 +5,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Azure.Amqp;
+using Microsoft.Azure.Amqp.Framing;
 using Microsoft.Azure.Amqp.Transport;
 using Microsoft.Azure.Devices.Client.Extensions;
 using Microsoft.Azure.Devices.Client.Transport.AmqpIot;
@@ -60,6 +61,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.Amqp
             try
             {
                 var amqpConnection = new AmqpConnection(transportBase, amqpSettings, amqpConnectionSettings);
+                amqpConnection.Opening += ConfigureKeepAliveInterval;
                 var amqpIotConnection = new AmqpIotConnection(amqpConnection);
                 amqpConnection.Closed += amqpIotConnection.AmqpConnectionClosed;
                 await amqpConnection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -80,6 +82,29 @@ namespace Microsoft.Azure.Devices.Client.Transport.Amqp
                 if (Logging.IsEnabled)
                     Logging.Exit(this, nameof(OpenConnectionAsync));
             }
+        }
+
+        internal void ConfigureKeepAliveInterval(object sender, OpenEventArgs args)
+        {
+            double ratio = _amqpTransportSettings.KeepAliveIntervalRatio;
+            if (ratio == AmqpTransportSettings.DefaultKeepAliveIntervalRatio
+                || !(args.Command is Open open)
+                || !open.IdleTimeOut.HasValue
+                || open.IdleTimeOut.Value == 0
+                || open.IdleTimeOut.Value == uint.MaxValue)
+            {
+                return;
+            }
+
+            // Temporary workaround until native heartbeat interval configuration is available:
+            // https://github.com/Azure/azure-amqp/issues/330
+            // Replace this timeout adjustment with the upstream setting once supported.
+            // AMQP 2.6.9 creates its heartbeat timer after this callback and uses 7/8 of this peer timeout.
+            // Adjust only that local scheduling input; the timeout advertised to the service is unchanged.
+            double timeout = open.IdleTimeOut.Value * ratio / AmqpTransportSettings.DefaultKeepAliveIntervalRatio;
+
+            // The library multiplies using uint arithmetic. Avoid overflow and a zero-interval timer.
+            open.IdleTimeOut = (uint)Math.Max(2, Math.Min(uint.MaxValue / 7, Math.Floor(timeout)));
         }
 
         private static bool InitializeDisableServerCertificateValidation()
