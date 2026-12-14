@@ -249,8 +249,9 @@ Write-Host @"
     2. Info to track: subscription ($SubscriptionId), resource group ($ResourceGroup), deployment name ($DeploymentName).
 "@
 
-# Deployments are idempotent; retry when a resource reports a transient conflict such as "Operation in progress".
-$maxDeploymentAttempts = 3
+# Deployments are idempotent; retry when a resource reports a transient conflict such as "Operation in progress", or when the
+# IoT hub or DPS rejects a new managed identity whose role assignment has not applied yet (this can take about 10 minutes).
+$maxDeploymentAttempts = 8
 for ($deploymentAttempt = 1; $deploymentAttempt -le $maxDeploymentAttempts; $deploymentAttempt++)
 {
     az deployment group create `
@@ -273,8 +274,8 @@ for ($deploymentAttempt = 1; $deploymentAttempt -le $maxDeploymentAttempts; $dep
         throw "Error running resource group deployment."
     }
 
-    Write-Host "`nResource group deployment attempt $deploymentAttempt failed; retrying in 60 seconds."
-    Start-Sleep -Seconds 60
+    Write-Host "`nResource group deployment attempt $deploymentAttempt failed; retrying in 90 seconds."
+    Start-Sleep -Seconds 90
 }
 
 Write-Host "`nYour infrastructure is ready in subscription ($SubscriptionId), resource group ($ResourceGroup)."

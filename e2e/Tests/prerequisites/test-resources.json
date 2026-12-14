@@ -4,18 +4,18 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.15.31.15270",
-      "templateHash": "12129487412537901880"
+      "version": "0.49.2.45890",
+      "templateHash": "1753610170311809086"
     }
   },
   "parameters": {
     "StorageAccountName": {
       "type": "string",
+      "minLength": 3,
+      "maxLength": 24,
       "metadata": {
         "description": "The name of the storage account used by the IoT hub."
-      },
-      "maxLength": 24,
-      "minLength": 3
+      }
     },
     "WebRegion": {
       "type": "string",
@@ -83,7 +83,9 @@
   },
   "variables": {
     "hubKeysId": "[resourceId('Microsoft.Devices/IotHubs/Iothubkeys', parameters('HubName'), 'iothubowner')]",
-    "dpsKeysId": "[resourceId('Microsoft.Devices/ProvisioningServices/keys', parameters('DpsName'), 'provisioningserviceowner')]"
+    "dpsKeysId": "[resourceId('Microsoft.Devices/ProvisioningServices/keys', parameters('DpsName'), 'provisioningserviceowner')]",
+    "storageBlobDataContributorRoleId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')]",
+    "iotHubDataContributorRoleId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4fc6c259-987e-4a07-842e-c321cc9d413f')]"
   },
   "resources": [
     {
@@ -139,12 +141,39 @@
       ]
     },
     {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('{0}-identity', parameters('HubName'))]",
+      "location": "[resourceGroup().location]",
+      "metadata": {
+        "description": "The identity the IoT hub uses to reach the file upload storage account."
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName'))]",
+      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName'))), variables('storageBlobDataContributorRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[variables('storageBlobDataContributorRoleId')]",
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName'))), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName')))]",
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName'))]"
+      ]
+    },
+    {
       "type": "Microsoft.Devices/IotHubs",
       "apiVersion": "2021-03-03-preview",
       "name": "[parameters('HubName')]",
       "location": "[resourceGroup().location]",
       "identity": {
-        "type": "SystemAssigned"
+        "type": "SystemAssigned, UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName'))))]": {}
+        }
       },
       "properties": {
         "eventHubEndpoints": {
@@ -169,9 +198,13 @@
             "maxDeliveryCount": 100
           }
         },
-        "StorageEndpoints": {
+        "storageEndpoints": {
           "$default": {
             "sasTtlAsIso8601": "PT1H",
+            "authenticationType": "identityBased",
+            "identity": {
+              "userAssignedIdentity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName')))]"
+            },
             "connectionString": "[format('DefaultEndpointsProtocol=https;AccountName={0};AccountKey={1}', parameters('StorageAccountName'), listkeys(resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName')), '2019-06-01').keys[0].value)]",
             "containerName": "[parameters('ContainerName')]"
           }
@@ -185,6 +218,8 @@
       },
       "dependsOn": [
         "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', split(format('{0}/{1}', format('{0}/{1}', parameters('StorageAccountName'), parameters('BlobServiceName')), parameters('ContainerName')), '/')[0], split(format('{0}/{1}', format('{0}/{1}', parameters('StorageAccountName'), parameters('BlobServiceName')), parameters('ContainerName')), '/')[1], split(format('{0}/{1}', format('{0}/{1}', parameters('StorageAccountName'), parameters('BlobServiceName')), parameters('ContainerName')), '/')[2])]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName')))]",
+        "[extensionResourceId(resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('HubName'))), variables('storageBlobDataContributorRoleId')))]",
         "[resourceId('Microsoft.Storage/storageAccounts', parameters('StorageAccountName'))]"
       ]
     },
@@ -197,10 +232,40 @@
       ]
     },
     {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('{0}-identity', parameters('DpsName'))]",
+      "location": "[resourceGroup().location]",
+      "metadata": {
+        "description": "The identity DPS uses to register devices in the IoT hub."
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Devices/IotHubs', parameters('HubName'))]",
+      "name": "[guid(resourceId('Microsoft.Devices/IotHubs', parameters('HubName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName'))), variables('iotHubDataContributorRoleId'))]",
+      "properties": {
+        "roleDefinitionId": "[variables('iotHubDataContributorRoleId')]",
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName'))), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName')))]",
+        "[resourceId('Microsoft.Devices/IotHubs', parameters('HubName'))]"
+      ]
+    },
+    {
       "type": "Microsoft.Devices/provisioningServices",
-      "apiVersion": "2017-11-15",
+      "apiVersion": "2026-08-31",
       "name": "[parameters('DpsName')]",
       "location": "[resourceGroup().location]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName'))))]": {}
+        }
+      },
       "sku": {
         "name": "S1",
         "capacity": 1
@@ -209,11 +274,15 @@
         "iotHubs": [
           {
             "location": "[resourceGroup().location]",
-            "connectionString": "[format('HostName={0}.azure-devices.net;SharedAccessKeyName=iothubowner;SharedAccessKey={1}', parameters('HubName'), listkeys(variables('hubKeysId'), '2020-01-01').primaryKey)]"
+            "hostName": "[reference(resourceId('Microsoft.Devices/IotHubs', parameters('HubName')), '2021-03-03-preview').hostName]",
+            "authenticationType": "UserAssigned",
+            "selectedUserAssignedIdentityResourceId": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName')))]"
           }
         ]
       },
       "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName')))]",
+        "[extensionResourceId(resourceId('Microsoft.Devices/IotHubs', parameters('HubName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.Devices/IotHubs', parameters('HubName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('{0}-identity', parameters('DpsName'))), variables('iotHubDataContributorRoleId')))]",
         "[resourceId('Microsoft.Devices/IotHubs', parameters('HubName'))]"
       ]
     }
