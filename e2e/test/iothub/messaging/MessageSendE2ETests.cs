@@ -81,10 +81,11 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
         {
             var amqpTransportSettings = new AmqpTransportSettings(Client.TransportType.Amqp_Tcp_Only)
             {
-                IdleTimeout = TimeSpan.FromMinutes(2)
+                IdleTimeout = TimeSpan.FromMinutes(2),
+                KeepAliveIntervalRatio = 0.01,
             };
             var transportSettings = new ITransportSettings[] { amqpTransportSettings };
-            await SendSingleMessage(TestDeviceType.Sasl, transportSettings).ConfigureAwait(false);
+            await SendSingleMessage(TestDeviceType.Sasl, transportSettings, idleTime: TimeSpan.FromSeconds(8)).ConfigureAwait(false);
         }
 
         [TestMethodWithRetry(Max = 3)]
@@ -93,11 +94,12 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
         {
             var amqpTransportSettings = new AmqpTransportSettings(Client.TransportType.Amqp_WebSocket_Only)
             {
-                IdleTimeout = TimeSpan.FromMinutes(2)
+                IdleTimeout = TimeSpan.FromMinutes(2),
+                KeepAliveIntervalRatio = 0.01,
             };
             var transportSettings = new ITransportSettings[] { amqpTransportSettings };
 
-            await SendSingleMessage(TestDeviceType.Sasl, transportSettings).ConfigureAwait(false);
+            await SendSingleMessage(TestDeviceType.Sasl, transportSettings, idleTime: TimeSpan.FromSeconds(8)).ConfigureAwait(false);
         }
 
         [TestMethodWithRetry(Max = 3)]
@@ -463,12 +465,16 @@ namespace Microsoft.Azure.Devices.E2ETests.Messaging
             await deviceClient.CloseAsync().ConfigureAwait(false);
         }
 
-        private async Task SendSingleMessage(TestDeviceType type, ITransportSettings[] transportSettings, int messageSize = 0)
+        private async Task SendSingleMessage(TestDeviceType type, ITransportSettings[] transportSettings, int messageSize = 0, TimeSpan? idleTime = null)
         {
             using TestDevice testDevice = await TestDevice.GetTestDeviceAsync(_devicePrefix, type).ConfigureAwait(false);
             using DeviceClient deviceClient = testDevice.CreateDeviceClient(transportSettings);
 
             await deviceClient.OpenAsync().ConfigureAwait(false);
+            if (idleTime.HasValue)
+            {
+                await Task.Delay(idleTime.Value).ConfigureAwait(false);
+            }
             await SendSingleMessageAsync(deviceClient, messageSize).ConfigureAwait(false);
             await deviceClient.CloseAsync().ConfigureAwait(false);
         }

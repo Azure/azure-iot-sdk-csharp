@@ -77,9 +77,24 @@ There are different timeout values that can be configured for the `DeviceClient`
 
 AMQP timeout settings:
 
-- [IdleTimeout](https://docs.microsoft.com/dotnet/api/microsoft.azure.devices.client.amqptransportsettings.idletimeout) - The interval that the client establishes with the service, for sending keep-alive pings. The default value is 2 minutes.
+- [IdleTimeout](https://docs.microsoft.com/dotnet/api/microsoft.azure.devices.client.amqptransportsettings.idletimeout) - The maximum time the client waits to receive an AMQP frame. This value is advertised to the service so it can send heartbeats when otherwise idle. The default value is 2 minutes. This does not control the client's outgoing heartbeat interval.
+- `KeepAliveIntervalRatio` - The fraction of the service-advertised idle timeout to wait without sending an AMQP frame before sending a heartbeat. The default is 0.875 (7/8); values must be greater than zero and less than or equal to 0.875. Lower values send heartbeats earlier, increasing the margin before the service's idle deadline, but also increasing network and battery usage. This applies to AMQP over TCP and WebSockets.
 - [OperationTimeout](https://docs.microsoft.com/dotnet/api/microsoft.azure.devices.client.amqptransportsettings.operationtimeout) - The time to wait for any operation to complete. The default is 1 minute.
 - [OpenTimeout](https://docs.microsoft.com/dotnet/api/microsoft.azure.devices.client.amqptransportsettings.opentimeout) - This value is not used (TODO: Confirm and update)
+
+For example, to send an AMQP heartbeat after approximately half of the service's idle timeout:
+
+```csharp
+var settings = new AmqpTransportSettings(TransportType.Amqp_Tcp_Only)
+{
+    KeepAliveIntervalRatio = 0.5,
+};
+using var client = DeviceClient.CreateFromConnectionString(
+    connectionString, new ITransportSettings[] { settings });
+await client.OpenAsync();
+```
+
+Clients configured with different heartbeat ratios do not share pooled connections. Earlier heartbeats do not guarantee connectivity if Android or another operating system suspends the application or restricts network access.
 
 MQTT timeout settings:
 
