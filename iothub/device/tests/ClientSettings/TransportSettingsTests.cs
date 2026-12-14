@@ -180,6 +180,34 @@ namespace Microsoft.Azure.Devices.Client.Test
             Assert.AreEqual(idleTimeout, transportSetting.IdleTimeout, "IdleTimeout not set correctly");
         }
 
+        [DataTestMethod]
+        [DataRow(0.0)]
+        [DataRow(-0.1)]
+        [DataRow(0.8751)]
+        [DataRow(double.NaN)]
+        [DataRow(double.PositiveInfinity)]
+        [DataRow(double.NegativeInfinity)]
+        public void AmqpTransportSettings_KeepAliveIntervalRatio_RejectsInvalidValues(double ratio)
+        {
+            var settings = new AmqpTransportSettings(TransportType.Amqp_Tcp_Only);
+
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => settings.KeepAliveIntervalRatio = ratio);
+        }
+
+        [TestMethod]
+        public void AmqpTransportSettings_Equals_ConsidersKeepAliveIntervalRatio()
+        {
+            var first = new AmqpTransportSettings(TransportType.Amqp_Tcp_Only);
+            var second = new AmqpTransportSettings(TransportType.Amqp_Tcp_Only)
+            {
+                KeepAliveIntervalRatio = 0.5,
+            };
+
+            Assert.IsFalse(first.Equals(second));
+            first.KeepAliveIntervalRatio = 0.5;
+            Assert.IsTrue(first.Equals(second));
+        }
+
         [TestMethod]
         [ExpectedException(typeof(ArgumentOutOfRangeException))]
         public void AmqpConnectionPoolSettings_UnderMinPoolSize()

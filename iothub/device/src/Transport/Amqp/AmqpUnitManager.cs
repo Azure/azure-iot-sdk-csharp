@@ -14,12 +14,12 @@ namespace Microsoft.Azure.Devices.Client.Transport.Amqp
     {
         private static readonly AmqpUnitManager s_instance = new AmqpUnitManager();
 
-        private readonly IDictionary<string, IAmqpUnitManager> _amqpConnectionPools;
+        private readonly IDictionary<(string Host, double KeepAliveIntervalRatio), IAmqpUnitManager> _amqpConnectionPools;
         private readonly object _connectionPoolLock = new object();
 
         internal AmqpUnitManager()
         {
-            _amqpConnectionPools = new Dictionary<string, IAmqpUnitManager>();
+            _amqpConnectionPools = new Dictionary<(string Host, double KeepAliveIntervalRatio), IAmqpUnitManager>();
         }
 
         internal static AmqpUnitManager GetInstance()
@@ -35,7 +35,7 @@ namespace Microsoft.Azure.Devices.Client.Transport.Amqp
             Func<Message, Task> onDeviceMessageReceivedCallback,
             Action onUnitDisconnected)
         {
-            IAmqpUnitManager amqpConnectionPool = ResolveConnectionPool(deviceIdentity.IotHubConnectionString.HostName);
+            IAmqpUnitManager amqpConnectionPool = ResolveConnectionPool(deviceIdentity);
             return amqpConnectionPool.CreateAmqpUnit(
                 deviceIdentity,
                 onMethodCallback,
@@ -47,20 +47,21 @@ namespace Microsoft.Azure.Devices.Client.Transport.Amqp
 
         public void RemoveAmqpUnit(AmqpUnit amqpUnit)
         {
-            IAmqpUnitManager amqpConnectionPool = ResolveConnectionPool(amqpUnit.GetDeviceIdentity().IotHubConnectionString.HostName);
+            IAmqpUnitManager amqpConnectionPool = ResolveConnectionPool(amqpUnit.GetDeviceIdentity());
             amqpConnectionPool.RemoveAmqpUnit(amqpUnit);
             amqpUnit.Dispose();
         }
 
-        private IAmqpUnitManager ResolveConnectionPool(string host)
+        internal IAmqpUnitManager ResolveConnectionPool(IDeviceIdentity deviceIdentity)
         {
+            var key = (deviceIdentity.IotHubConnectionString.HostName, deviceIdentity.AmqpTransportSettings.KeepAliveIntervalRatio);
             lock (_connectionPoolLock)
             {
-                _amqpConnectionPools.TryGetValue(host, out IAmqpUnitManager amqpConnectionPool);
+                _amqpConnectionPools.TryGetValue(key, out IAmqpUnitManager amqpConnectionPool);
                 if (amqpConnectionPool == null)
                 {
                     amqpConnectionPool = new AmqpConnectionPool();
-                    _amqpConnectionPools.Add(host, amqpConnectionPool);
+                    _amqpConnectionPools.Add(key, amqpConnectionPool);
                 }
 
                 if (Logging.IsEnabled)

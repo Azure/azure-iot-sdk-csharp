@@ -18,6 +18,12 @@ namespace Microsoft.Azure.Devices.Client
         private readonly TransportType _transportType;
         private TimeSpan _operationTimeout;
         private TimeSpan _openTimeout;
+        private double _keepAliveIntervalRatio = DefaultKeepAliveIntervalRatio;
+
+        /// <summary>
+        /// The default fraction of the service idle timeout to wait before sending an AMQP heartbeat.
+        /// </summary>
+        public const double DefaultKeepAliveIntervalRatio = 0.875;
 
         /// <summary>
         /// The default operation timeout
@@ -117,8 +123,8 @@ namespace Microsoft.Azure.Devices.Client
         }
 
         /// <summary>
-        /// Specify client-side heartbeat interval.
-        /// The interval, that the client establishes with the service, for sending keep alive pings.
+        /// The maximum time the client waits to receive an AMQP frame before considering the connection disconnected.
+        /// This timeout is advertised to the service so it can send heartbeats when otherwise idle.
         /// The default value is 2 minutes.
         /// </summary>
         /// <remarks>
@@ -127,6 +133,32 @@ namespace Microsoft.Azure.Devices.Client
         /// client enough time to establish a connection before disconnecting and reconnecting.
         /// </remarks>
         public TimeSpan IdleTimeout { get; set; }
+
+        /// <summary>
+        /// Gets or sets the fraction of the service-advertised idle timeout to wait without sending
+        /// an AMQP frame before sending a heartbeat. The default is 0.875 (7/8).
+        /// </summary>
+        /// <remarks>
+        /// Must be greater than zero and less than or equal to 0.875. For example, 0.5 sends a heartbeat
+        /// after approximately 2 minutes of outbound inactivity when the service idle timeout is 4 minutes.
+        /// Timing is rounded to milliseconds, with a minimum interval of 1 millisecond.
+        /// Set this property before creating the client. It applies to both AMQP over TCP and AMQP over WebSockets.
+        /// Clients with different ratios do not share pooled connections.
+        /// This setting does not change <see cref="IdleTimeout"/> or allow heartbeats to run while the operating system suspends the application.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The value is not greater than zero and less than or equal to 0.875.</exception>
+        public double KeepAliveIntervalRatio
+        {
+            get => _keepAliveIntervalRatio;
+            
+            // Note that this keep ration cannot be set above the keep alive ratio of 7/8 as defined by the underlying AMQP library. The reason for this
+            // is that the AMQP library hardcodes this value and will send a keep alive ping at that mark even if we set a higher value here. This is a limitation
+            // of how this behavior was implemented by calling the "ping" method on the AMQP library directly and should go away if/when the underlying AMQP library
+            // allows for direct control over this value
+            set => _keepAliveIntervalRatio = value > 0 && value <= DefaultKeepAliveIntervalRatio
+                ? value
+                : throw new ArgumentOutOfRangeException(nameof(value));
+        }
 
         /// <summary>
         /// The time to wait for any operation to complete. The default is 1 minute.
@@ -205,6 +237,7 @@ namespace Microsoft.Azure.Devices.Client
                 || PrefetchCount == other.PrefetchCount
                 && OpenTimeout == other.OpenTimeout
                 && OperationTimeout == other.OperationTimeout
+                && KeepAliveIntervalRatio == other.KeepAliveIntervalRatio
                 && AmqpConnectionPoolSettings.Equals(other.AmqpConnectionPoolSettings));
         }
 
